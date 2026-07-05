@@ -1,6 +1,6 @@
 import React from "react";
 import { Experience } from "@/types/dashboard";
-import { Briefcase, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Briefcase, Plus, Trash2 } from "lucide-react";
 
 interface ExperienceForm {
   data: Experience[];
@@ -145,18 +145,9 @@ const ExperienceForm: React.FC<ExperienceForm> = ({ data, onChange }) => {
                 </label>
 
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-sm font-medium text-gray-700">
-                      Job Description
-                    </label>
-                    <button
-                      className="flex items-center gap-2 px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200
-                            transition-colors disabled:opacity-50"
-                    >
-                      <Sparkles className="size-4" />
-                      AI enhance
-                    </button>
-                  </div>
+                  <label className="text-sm font-medium text-gray-700">
+                    Job Description
+                  </label>
                   <textarea
                     value={exp.description || ""}
                     onChange={(e) =>

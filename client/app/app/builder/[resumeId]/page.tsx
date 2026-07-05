@@ -1,7 +1,6 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { dummyResumeData } from "@/assets/assets";
+import React, { useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { Resume, Experience, Project, Education } from "@/types/dashboard";
 import Link from "next/link";
 import {
@@ -15,9 +14,10 @@ import {
   FileText,
   Folder,
   GraduationCap,
+  Layers,
   Share2Icon,
-  Sparkles,
   User,
+  Wrench,
 } from "lucide-react";
 import PersonalInfoForm from "@/components/dashboard/PersonalInfoForm";
 import ResumePreview from "@/components/dashboard/ResumePreview";
@@ -28,60 +28,18 @@ import ExperienceForm from "@/components/dashboard/ExperienceForm";
 import ProjectForm from "@/components/dashboard/ProjectForm";
 import EducationForm from "@/components/dashboard/EducationForm";
 import SkillsForm from "@/components/dashboard/SkillsForm";
-import { useRouter } from "next/navigation";
+import CustomSectionForm from "@/components/dashboard/CustomSectionForm";
+import { getResumeById, saveResume } from "@/lib/storage";
 
 const Page = () => {
   const { resumeId } = useParams();
+  const router = useRouter();
+  const id = Array.isArray(resumeId) ? resumeId[0] : resumeId;
 
-  const [resumeData, setResumeData] = useState<Resume>({
-    _id: "",
-    userId: "",
-    title: "",
-    public: false,
-    personal_info: {
-      full_name: "",
-      email: "",
-      phone: "",
-      location: "",
-      linkedin: "",
-      website: "",
-      profession: "",
-      image: "",
-    },
-    professional_summary: "",
-    skills: [],
-    experience: [],
-    education: [],
-    project: [],
-    template: "classic",
-    accent_color: "#3B8256",
-    updatedAt: "",
-    createdAt: "",
-  });
-
-
-  const route = useRouter()
-
-
-  const loadExistingData = async () => {
-    const resume = dummyResumeData.find((resume) => resume._id === resumeId);
-    if (resume) {
-      setResumeData({
-        ...resume,
-        personal_info: {
-          ...resume.personal_info,
-          image:
-            typeof resume.personal_info.image === "string"
-              ? resume.personal_info.image
-              : resume.personal_info.image?.src ?? "",
-        },
-      });
-      document.title = resume.title;
-    }
-  };
-
+  const [resumeData, setResumeData] = useState<Resume | null>(null);
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [removeBackground, setRemoveBackground] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const sections = [
     { id: "personal", title: "Personal Info", icon: User },
@@ -89,14 +47,38 @@ const Page = () => {
     { id: "experience", title: "Experience", icon: Briefcase },
     { id: "education", title: "Education", icon: GraduationCap },
     { id: "projects", title: "Projects", icon: Folder },
-    { id: "skills", title: "Skills", icon: Sparkles },
+    { id: "skills", title: "Skills", icon: Wrench },
+    { id: "custom", title: "Custom Sections", icon: Layers },
   ];
 
   const activeSection = sections[activeSectionIndex];
 
   useEffect(() => {
-    Promise.resolve().then(() => loadExistingData());
-  }, []);
+    if (!id) return;
+    const resume = getResumeById(id);
+    if (resume) {
+      setResumeData({
+        ...resume,
+        custom_sections: resume.custom_sections ?? [],
+      });
+      document.title = resume.title;
+    }
+  }, [id]);
+
+  const persist = useCallback(
+    (data: Resume) => {
+      saveResume(data);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!resumeData) return;
+    const timer = setTimeout(() => persist(resumeData), 500);
+    return () => clearTimeout(timer);
+  }, [resumeData, persist]);
 
   type ObjectKeys<T> = {
     [K in keyof T]: T[K] extends object ? K : never;
@@ -107,74 +89,94 @@ const Page = () => {
     field: keyof Resume[T],
     value: string | File
   ) => {
-    setResumeData((prev) => ({
-      ...prev,
-      [section]: {
-        ...(prev[section] as object),
-        [field]: value,
-      },
-    }));
+    setResumeData((prev) =>
+      prev
+        ? {
+            ...prev,
+            [section]: {
+              ...(prev[section] as object),
+              [field]: value,
+            },
+          }
+        : prev
+    );
   };
 
-  const changeResumeVisibility = async () => {
-    setResumeData({ ...resumeData, public: !resumeData.public });
+  const changeResumeVisibility = () => {
+    setResumeData((prev) =>
+      prev ? { ...prev, public: !prev.public } : prev
+    );
   };
 
-  const handleShare = async () => {
-    const origin = window.location.origin; 
-  const resumeUrl = `${origin}/preview/${resumeId}`;
-
+  const handleShare = () => {
+    const resumeUrl = `${window.location.origin}/preview/${id}`;
     if (navigator.share) {
       navigator.share({ url: resumeUrl, text: "My Resume" });
     } else {
-      alert("Share not supported on this browser");
+      navigator.clipboard.writeText(resumeUrl);
+      alert("Preview link copied to clipboard");
     }
   };
 
-  const downloadResume = () =>{
-    route.push(`preview/${resumeId}`)
+  const downloadResume = () => {
+    router.push(`/preview/${id}?download=1`);
+  };
+
+  if (!resumeData) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <p className="text-xl text-slate-500">Resume not found</p>
+        <Link
+          href="/app"
+          className="text-green-600 hover:underline flex items-center gap-2"
+        >
+          <ArrowLeft className="size-4" /> Back to dashboard
+        </Link>
+      </div>
+    );
   }
 
   return (
-    <div className="">
-      <div className="max-w-7xl mx-auto px-4 py-6">
+    <div>
+      <div className="max-w-7xl mx-auto px-4 py-6 flex items-center justify-between">
         <Link
           href="/app"
-          className="inline-flex gap-2 items-center text-slate-500 hover:text-slate-700 
-          transition-colors"
+          className="inline-flex gap-2 items-center text-slate-500 hover:text-slate-700 transition-colors"
         >
           <ArrowLeft className="size-4" /> Back to Dashboard
         </Link>
+        {saved && (
+          <span className="text-sm text-green-600">Saved to browser</span>
+        )}
       </div>
       <div className="max-w-7xl mx-auto px-4 pb-8">
         <div className="grid lg:grid-cols-12 gap-8">
-          {/* Left panel - Form */}
           <div className="relative lg:col-span-5 rounded-lg overflow-hidden">
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 pt-1">
-              {/* Progress bar using activeSectionIndex */}
               <hr className="absolute top-0 left-0 right-0 border-2 border-gray-200" />
               <hr
-                className="absolute top-0 left-0 h-1 bg-linear-to-r from-green-500 to-green-600 
-                border-none transition-all duration-300"
+                className="absolute top-0 left-0 h-1 bg-linear-to-r from-green-500 to-green-600 border-none transition-all duration-300"
                 style={{
-                  width: `${
-                    (activeSectionIndex / (sections.length - 1)) * 100
-                  }%`,
+                  width: `${(activeSectionIndex / (sections.length - 1)) * 100}%`,
                 }}
               />
-              {/* Section navigation */}
-              <div className="flex justify-between items-center mb-6 border-b  border-gray-300 py-1">
+
+              <div className="flex justify-between items-center mb-6 border-b border-gray-300 py-1">
                 <div className="flex items-center gap-2">
                   <TemplateSelector
                     selectedTemplate={resumeData.template}
                     onChange={(template) => {
-                      setResumeData((prev) => ({ ...prev, template }));
+                      setResumeData((prev) =>
+                        prev ? { ...prev, template } : prev
+                      );
                     }}
                   />
                   <ColorPicker
                     selectedColor={resumeData.accent_color}
                     onChange={(accent_color) => {
-                      setResumeData((prev) => ({ ...prev, accent_color }));
+                      setResumeData((prev) =>
+                        prev ? { ...prev, accent_color } : prev
+                      );
                     }}
                   />
                 </div>
@@ -184,8 +186,7 @@ const Page = () => {
                       onClick={() =>
                         setActiveSectionIndex((prev) => Math.max(prev - 1, 0))
                       }
-                      className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium
-                      text-gray-600 hover:bg-gray-50 transition-all"
+                      className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all"
                     >
                       <ChevronLeft className="size-4" /> Previous
                     </button>
@@ -197,8 +198,7 @@ const Page = () => {
                           Math.min(prev + 1, sections.length - 1)
                         )
                       }
-                      className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium
-                    text-gray-600 hover:bg-gray-50 transition-all"
+                      className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all"
                     >
                       Next
                       <ChevronRight className="size-4" />
@@ -206,7 +206,27 @@ const Page = () => {
                   )}
                 </div>
               </div>
-              {/* Form Content */}
+
+              <div className="flex flex-wrap gap-1 mb-6">
+                {sections.map((section, index) => {
+                  const Icon = section.icon;
+                  return (
+                    <button
+                      key={section.id}
+                      onClick={() => setActiveSectionIndex(index)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md transition-colors ${
+                        activeSectionIndex === index
+                          ? "bg-green-100 text-green-700"
+                          : "text-gray-500 hover:bg-gray-50"
+                      }`}
+                    >
+                      <Icon className="size-3.5" />
+                      {section.title}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="space-y-6">
                 {activeSection.id === "personal" && (
                   <PersonalInfoForm
@@ -222,10 +242,9 @@ const Page = () => {
                   <ProfessionalSummaryForm
                     data={resumeData.professional_summary}
                     onChange={(value: string) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        professional_summary: value as string,
-                      }))
+                      setResumeData((prev) =>
+                        prev ? { ...prev, professional_summary: value } : prev
+                      )
                     }
                   />
                 )}
@@ -233,10 +252,9 @@ const Page = () => {
                   <ExperienceForm
                     data={resumeData.experience}
                     onChange={(value: Experience[]) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        experience: value,
-                      }))
+                      setResumeData((prev) =>
+                        prev ? { ...prev, experience: value } : prev
+                      )
                     }
                   />
                 )}
@@ -244,10 +262,9 @@ const Page = () => {
                   <EducationForm
                     data={resumeData.education}
                     onChange={(value: Education[]) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        education: value,
-                      }))
+                      setResumeData((prev) =>
+                        prev ? { ...prev, education: value } : prev
+                      )
                     }
                   />
                 )}
@@ -255,10 +272,9 @@ const Page = () => {
                   <ProjectForm
                     data={resumeData.project}
                     onChange={(value: Project[]) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        project: value,
-                      }))
+                      setResumeData((prev) =>
+                        prev ? { ...prev, project: value } : prev
+                      )
                     }
                   />
                 )}
@@ -266,39 +282,47 @@ const Page = () => {
                   <SkillsForm
                     data={resumeData.skills}
                     onChange={(value: string[]) =>
-                      setResumeData((prev) => ({
-                        ...prev,
-                        skills: value,
-                      }))
+                      setResumeData((prev) =>
+                        prev ? { ...prev, skills: value } : prev
+                      )
+                    }
+                  />
+                )}
+                {activeSection.id === "custom" && (
+                  <CustomSectionForm
+                    data={resumeData.custom_sections ?? []}
+                    onChange={(custom_sections) =>
+                      setResumeData((prev) =>
+                        prev ? { ...prev, custom_sections } : prev
+                      )
                     }
                   />
                 )}
               </div>
+
               <button
-                className="bg-linear-to-br from-green-100 to-green-200 ring-green-300
-              text-green-600 ring hover:ring-green-400 rounded-md transition-all px-6 py-2 mt-6 text-sm"
+                onClick={() => persist(resumeData)}
+                className="bg-linear-to-br from-green-100 to-green-200 ring-green-300 text-green-600 ring hover:ring-green-400 rounded-md transition-all px-6 py-2 mt-6 text-sm"
               >
                 Save changes
               </button>
             </div>
           </div>
-          {/* Right panel - preview */}
+
           <div className="lg:col-span-7 max-lg:mt-6">
             <div className="w-full relative">
-              <div className="absolute bottom-3 right-0 left-0 flex items-center justify-end gap-2">
+              <div className="absolute bottom-3 right-0 left-0 flex items-center justify-end gap-2 z-10">
                 {resumeData.public && (
                   <button
-                  onClick={handleShare}
-                    className="flex items-center p-2 px-4 gap-2 text-xs  bg-linear-to-br
-                  text-blue-600 rounded-lg ring-blue-300 hover:ring transition-colors from-blue-100 to-blue-200"
+                    onClick={handleShare}
+                    className="flex items-center p-2 px-4 gap-2 text-xs bg-linear-to-br text-blue-600 rounded-lg ring-blue-300 hover:ring transition-colors from-blue-100 to-blue-200"
                   >
                     <Share2Icon className="size-4" /> Share
                   </button>
                 )}
                 <button
                   onClick={changeResumeVisibility}
-                  className="flex items-center p-2 px-4 gap-2 text-xs  bg-linear-to-br
-                  text-purple-600 rounded-lg ring-purple-300 hover:ring transition-colors from-purple-100 to-purple-200"
+                  className="flex items-center p-2 px-4 gap-2 text-xs bg-linear-to-br text-purple-600 rounded-lg ring-purple-300 hover:ring transition-colors from-purple-100 to-purple-200"
                 >
                   {resumeData.public ? (
                     <EyeIcon className="size-4" />
@@ -308,22 +332,19 @@ const Page = () => {
                   {resumeData.public ? "Public" : "Private"}
                 </button>
                 <button
-                onClick={downloadResume}
-                  className="flex items-center p-2 px-4 gap-2 text-xs  bg-linear-to-br
-                  text-green-600 rounded-lg ring-green-300 hover:ring transition-colors from-green-100 to-green-200"
+                  onClick={downloadResume}
+                  className="flex items-center p-2 px-4 gap-2 text-xs bg-linear-to-br text-green-600 rounded-lg ring-green-300 hover:ring transition-colors from-green-100 to-green-200"
                 >
                   <Download className="size-4" />
-                  Download
+                  Download PDF
                 </button>
               </div>
             </div>
-            <div className="">
-              <ResumePreview
-                data={resumeData}
-                accentColor={resumeData.accent_color}
-                template={resumeData.template}
-              />
-            </div>
+            <ResumePreview
+              data={resumeData}
+              accentColor={resumeData.accent_color}
+              template={resumeData.template}
+            />
           </div>
         </div>
       </div>

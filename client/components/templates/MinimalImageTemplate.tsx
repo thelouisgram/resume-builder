@@ -1,6 +1,7 @@
 import { Mail, Phone, MapPin } from "lucide-react";
 import { ResumeTemplateProps } from "@/types/dashboard";
 import Image from "next/image";
+import CustomSectionsBlock from "./CustomSectionsBlock";
 
 const MinimalImageTemplate: React.FC<ResumeTemplateProps> = ({
   data,
@@ -207,6 +208,13 @@ const MinimalImageTemplate: React.FC<ResumeTemplateProps> = ({
               </div>
             </section>
           )}
+
+          <CustomSectionsBlock
+            sections={data.custom_sections ?? []}
+            accentColor={accentColor}
+            titleClassName="text-sm font-semibold tracking-widest mb-3"
+            contentClassName="text-zinc-700 leading-relaxed whitespace-pre-line text-sm"
+          />
         </main>
       </div>
     </div>
