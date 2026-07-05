@@ -19,7 +19,10 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({
   classes = "",
 }) => {
   const renderTemplate = () => {
-    switch (template) {
+    const normalizedTemplate =
+      template === "minimal-image" ? "minimalImage" : template;
+
+    switch (normalizedTemplate) {
       case "modern":
         return <ModernTemplate data={data} accentColor={accentColor} />;
       case "minimalImage":

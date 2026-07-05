@@ -34,6 +34,12 @@ export interface Project {
   description: string;
 }
 
+export interface CustomSection {
+  id: string;
+  title: string;
+  content: string;
+}
+
 // Main Resume Type
 export interface Resume {
   _id: string;
@@ -46,6 +52,7 @@ export interface Resume {
   experience: Experience[];
   education: Education[];
   project: Project[];
+  custom_sections: CustomSection[];
   template: string;
   accent_color: string;
   updatedAt: string; // ISO 8601 date string

@@ -1,4 +1,5 @@
 import { ResumeTemplateProps } from "@/types/dashboard";
+import CustomSectionsBlock from "./CustomSectionsBlock";
 
 const MinimalTemplate: React.FC<ResumeTemplateProps> = ({
   data,
@@ -146,6 +147,13 @@ const MinimalTemplate: React.FC<ResumeTemplateProps> = ({
           <div className="text-gray-700">{data.skills.join(" • ")}</div>
         </section>
       )}
+
+      <CustomSectionsBlock
+        sections={data.custom_sections ?? []}
+        accentColor={accentColor}
+        titleClassName="text-sm uppercase tracking-widest mb-6 font-medium"
+        contentClassName="text-gray-700 leading-relaxed whitespace-pre-line"
+      />
     </div>
   );
 };

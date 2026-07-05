@@ -2,38 +2,26 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 
 const Navbar = () => {
-  const router = useRouter();
-  const user = { name: "John Doe" }; 
-
-    const logoutUser = () => {
-        router.push("/");
-    }
-
   return (
     <div className="shadow bg-white">
-      <nav
-        className="flex items-center justify-between max-w-7xl mx-auto px-4 py-3.5
-      text-slate-800 transition-all"
-      >
+      <nav className="flex items-center justify-between max-w-7xl mx-auto px-4 py-3.5 text-slate-800">
         <Link href="/">
           <Image
             src="/logo.svg"
-            alt="Logo"
-            width={120}
-            height={40}
+            alt="Resume Builder"
+            width={98}
+            height={32}
             className="object-contain cursor-pointer"
           />
         </Link>
-        <div className="flex items-center gap-4 text-sm">
-            <p className="max-sm:hidden">Hi, {user?.name}</p>
-            <button onClick={logoutUser} className="bg-white hover:bg-slate-50 border border-gray-300 px-7 py-1.5
-            rounded-full active:scale-95 transitions-all">
-                Logout
-            </button>
-        </div>
+        <Link
+          href="/"
+          className="text-sm text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          Home
+        </Link>
       </nav>
     </div>
   );

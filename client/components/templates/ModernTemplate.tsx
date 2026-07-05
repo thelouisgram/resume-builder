@@ -1,5 +1,6 @@
 import { Mail, Phone, MapPin, Linkedin, Globe } from "lucide-react";
 import { ResumeTemplateProps } from "@/types/dashboard";
+import CustomSectionsBlock from "./CustomSectionsBlock";
 
 const ModernTemplate: React.FC<ResumeTemplateProps> = ({
   data,
@@ -219,6 +220,13 @@ const ModernTemplate: React.FC<ResumeTemplateProps> = ({
               </div>
             </section>
           )}
+
+          <CustomSectionsBlock
+            sections={data.custom_sections ?? []}
+            accentColor={accentColor}
+            titleClassName="text-2xl font-light mb-4 pb-2 border-b border-gray-200"
+            contentClassName="text-gray-700 leading-relaxed whitespace-pre-line"
+          />
         </div>
       </div>
     </div>

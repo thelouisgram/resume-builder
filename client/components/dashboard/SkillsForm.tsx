@@ -1,4 +1,4 @@
-import { Plus, Sparkles, X } from "lucide-react";
+import { Plus, Wrench, X } from "lucide-react";
 import React, { useState } from "react";
 
 interface SkillsFormProps {
@@ -77,7 +77,7 @@ const SkillsForm: React.FC<SkillsFormProps> = ({ data, onChange }) => {
         </div>
       ) : (
         <div className="text-center py-8 text-gray-500">
-          <Sparkles className="size-12 mx-auto mb-3 text-gray-300" />
+          <Wrench className="size-12 mx-auto mb-3 text-gray-300" />
           <p>No skill added yet.</p>
           <p className="text-sm">
             Add your technical and soft skills above.
